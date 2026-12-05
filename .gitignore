@@ -1,0 +1,78 @@
+# ===== 账号实测采集数据（含 Cookie / 课程隐私，绝不提交）=====
+data/collect/
+data/collect_prev/
+
+# ===== 课程讲义原文与抓取的页面图片（版权与课程隐私，绝不提交）=====
+data/lecture_task4.doc
+data/lecture_pages/
+
+# ===== 自动采集的课程知识库（含讲义原文、教师姓名等，属课程隐私）=====
+data/knowledge/
+# 手工课程知识库：含真实节 id 与本课程特有约定（如实际安装版本、目录）
+config/course_notes.yaml
+# 课程结构探测产物（运行时数据）
+data/course_tasks_probe.json
+
+# ===== 进度记录（含真实课程 id 与节 id，属账号运行状态）=====
+data/progress.json
+# 旧进度迁移后的留档（同样含真实课程 / 节 id）
+data/progress.json.imported
+
+# ===== 浏览器登录态与 profile（state.json 含 JSESSIONID/_uid/p_auth_token 等会话 Cookie）=====
+data/browser/
+
+# ===== 运行时数据与日志 =====
+data/progress.db
+data/*.db
+data/*.db-wal
+data/*.db-shm
+# 模型免费额度耗尽标记（本机运行状态，换机器无用）
+data/model_quota.json
+logs/
+
+# ===== 虚拟环境与 Python 缓存 =====
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# ===== IDE 配置 =====
+.idea/
+.vscode/
+*.iml
+
+# ===== 打包产物 =====
+*.spec
+coursebot.exe
+*.exe
+
+# ===== 环境变量文件（如后续改用 .env 存放 Key）=====
+.env
+.env.*
+
+# ===== 项目记忆（含课程 id、节 id、失分记录、模型额度等运行细节，绝不提交）=====
+.workbuddy/
+
+# ===== 临时排查脚本与验证产物（一次性使用，含真实课程/节 id 与页面结构，不入库）=====
+_scratch/
+
+# ===== 数据库手动备份（含真实课程 id、节 id 与完成记录）=====
+progress.db.bak_*
+data/*.bak*
+
+# ===== 开发过程文档（需求 / 规格 / 设计 / 页面调研 / 开发复盘，面向开发者，不随仓库发布）=====
+# 公开仓库只保留面向使用者的 README.md 与界面原型 GUI原型图.html（已按当前实现对齐）
+项目报告.md
+PRD.md
+SPEC.md
+概要设计文档.md
+调研报告_D1-D4.md

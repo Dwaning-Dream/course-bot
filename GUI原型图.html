@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>course bot GUI 原型图</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --surface-alt: #fafbfc;
+    --border: #e1e4e8;
+    --border-strong: #cfd4da;
+    --text: #24292f;
+    --text-sub: #57606a;
+    --text-hint: #8b949e;
+    --accent: #2f6feb;
+    --accent-hover: #1a5fd4;
+    --accent-soft: #eaf1fe;
+    --success: #1a7f37;
+    --success-soft: #e6f4ea;
+    --warn: #9a6700;
+    --warn-soft: #fff8e5;
+    --danger: #cf222e;
+    --danger-soft: #ffeaea;
+    --winbar: #eef1f4;
+    --radius: 10px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0; font-family: var(--font); color: var(--text);
+    background: var(--bg); font-size: 14px; line-height: 1.5;
+  }
+  .page { max-width: 1080px; margin: 0 auto; padding: 32px 24px 64px; }
+  .page-head { margin-bottom: 20px; }
+  .page-head h1 { font-size: 22px; font-weight: 600; margin: 0 0 6px; }
+  .page-head p { margin: 0; color: var(--text-sub); font-size: 13px; }
+
+  .note-box {
+    margin: 0 0 22px; padding: 12px 16px; background: var(--accent-soft);
+    border: 1px solid #b6d0fb; border-radius: 8px; font-size: 12px; color: var(--text-sub);
+  }
+  .note-box b { color: var(--text); font-weight: 600; }
+  .note-box ul { margin: 6px 0 0; padding-left: 18px; }
+  .note-box li { margin: 3px 0; }
+
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 28px; flex-wrap: wrap; }
+  .tab {
+    padding: 10px 18px; cursor: pointer; border: none; background: transparent;
+    font-family: var(--font); font-size: 14px; color: var(--text-sub);
+    border-bottom: 2px solid transparent; margin-bottom: -1px; transition: .15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .stage {
+    display: flex; justify-content: center; align-items: flex-start;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 40px 24px; min-height: 560px;
+  }
+
+  .window {
+    width: 100%; max-width: 860px; background: var(--surface);
+    border: 1px solid var(--border-strong); border-radius: var(--radius);
+    overflow: hidden; box-shadow: 0 8px 28px rgba(27,31,36,.08);
+  }
+  .winbar {
+    height: 38px; background: var(--winbar); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 14px; gap: 10px;
+  }
+  .winbar .dot { width: 11px; height: 11px; border-radius: 50%; }
+  .dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
+  .winbar .title { flex: 1; text-align: center; font-size: 13px; font-weight: 500; color: var(--text-sub); margin-right: 44px; }
+
+  .winbody { padding: 20px; }
+
+  /* ---------- 工具栏 ---------- */
+  .toolbar {
+    display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+    background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 18px;
+  }
+  .login-col { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+  .pill {
+    display: inline-flex; align-items: center; border-radius: 999px;
+    font-size: 13px; padding: 5px 12px; font-weight: 500; white-space: nowrap;
+  }
+  .pill.ok { background: var(--success-soft); color: var(--success); border: 1px solid #a7d7b5; }
+  .pill.login { background: var(--warn-soft); color: var(--warn); border: 1px solid #e5c07b; cursor: pointer; }
+  .pill.switch {
+    font-size: 11px; font-weight: 400; padding: 2px 10px;
+    background: #fff; color: var(--success); border: 1px solid #a7d7b5; cursor: pointer;
+  }
+  .account { font-size: 12px; color: var(--text-hint); }
+  .toolbar .spacer { flex: 1; }
+
+  button {
+    font-family: var(--font); font-size: 13px; cursor: pointer;
+    border: 1px solid var(--border-strong); background: var(--surface);
+    color: var(--text); padding: 7px 14px; border-radius: 6px; transition: .15s;
+  }
+  button:hover { background: var(--surface-alt); border-color: var(--text-hint); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-hover); }
+  button.danger { background: var(--danger-soft); border-color: #f0b3b8; color: var(--danger); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* ---------- 主窗口分栏 ---------- */
+  .main-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 18px; margin-bottom: 18px; }
+  .panel { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+  .panel-head {
+    padding: 10px 14px; background: var(--surface-alt); border-bottom: 1px solid var(--border);
+    font-size: 13px; font-weight: 500; color: var(--text-sub);
+  }
+  .panel-body { padding: 12px 14px; flex: 1; }
+
+  .tree { font-size: 13px; }
+  .node { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 5px; }
+  .node.course { font-weight: 500; margin-top: 2px; }
+  .node.sec { padding-left: 24px; color: var(--text); }
+  .node.sec:hover { background: var(--surface-alt); }
+  .node.sel { background: var(--accent-soft); border: 1px solid #b6d0fb; }
+  .node .ico { width: 13px; text-align: center; font-size: 12px; }
+  .node .st { font-size: 11px; color: var(--text-hint); margin-left: 2px; }
+  .node.done .ico, .node.done .st { color: var(--success); }
+  .node.running .ico, .node.running .st { color: var(--accent); }
+  .node.pending .ico, .node.pending .st { color: var(--text-hint); }
+  .chevron { color: var(--text-hint); font-size: 10px; width: 10px; }
+
+  .progress-top { font-size: 13px; color: var(--text-sub); margin-bottom: 7px; }
+  .progress-track { height: 8px; background: #eaeef2; border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 4px; }
+  .current-task {
+    margin-top: 12px; padding: 10px; background: var(--accent-soft);
+    border: 1px solid #b6d0fb; border-radius: 6px; font-size: 13px;
+  }
+  .stats { margin-top: 10px; font-size: 12px; color: var(--text-sub); }
+  .btn-row { display: flex; gap: 10px; margin-top: 14px; }
+
+  /* ---------- 日志 ---------- */
+  .logbox { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .logbox .head {
+    padding: 9px 14px; background: var(--surface-alt); border-bottom: 1px solid var(--border);
+    font-size: 13px; font-weight: 500; color: var(--text-sub);
+  }
+  .logbody { background: #fff; padding: 4px 0; }
+  .logline {
+    font-family: var(--mono); font-size: 12px; padding: 4px 14px; white-space: pre;
+  }
+  .logline .t { color: var(--text-hint); margin-right: 6px; }
+  .logline.debug { color: var(--text-hint); }
+  .logline.info { color: var(--accent); }
+  .logline.ok { color: var(--success); }
+  .logline.warn { color: var(--warn); }
+  .logline.error { color: var(--danger); }
+
+  /* ---------- 对话框通用 ---------- */
+  .dialog-window { max-width: 480px; }
+  .dlg-title { font-size: 17px; font-weight: 600; margin: 0 0 6px; }
+  .dlg-hint { color: var(--text-sub); font-size: 12px; margin: 0 0 12px; }
+  .status-bar { font-size: 12px; padding: 8px; border-radius: 6px; margin-bottom: 12px; }
+  .status-bar.idle { background: var(--surface-alt); color: var(--text-sub); }
+  .status-bar.busy { background: var(--warn-soft); color: var(--warn); }
+  .status-bar.ok { background: var(--success-soft); color: var(--success); }
+  .status-bar.error { background: var(--danger-soft); color: var(--danger); }
+  .dlg-foot {
+    display: flex; align-items: center; gap: 10px; padding-top: 16px; margin-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .dlg-foot .spacer { flex: 1; }
+
+  input[type=text], select, .searchbox {
+    font-family: var(--font); font-size: 13px; padding: 7px 10px; width: 100%;
+    border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text);
+  }
+  .searchbox { color: var(--text-hint); }
+
+  /* ---------- 表格 ---------- */
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--surface-alt); color: var(--text-sub); font-weight: 500; border-bottom: 1px solid var(--border-strong); }
+  tr:nth-child(even) td { background: #fcfcfd; }
+  td .ans { font-family: var(--mono); font-size: 11px; color: var(--text-sub); word-break: break-all; }
+  td.hint { color: var(--text-hint); }
+  .count { font-size: 12px; color: var(--text-sub); margin-top: 10px; }
+  .reason-tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .reason-tag.conflict { background: var(--danger-soft); color: var(--danger); }
+  .reason-tag.single { background: var(--warn-soft); color: var(--warn); }
+  .reason-tag.both { background: #f0f1f3; color: var(--text-sub); }
+  .report-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 13px; color: var(--text-sub); }
+  .report-head .spacer { flex: 1; }
+  .report-note {
+    margin-top: 14px; padding: 12px 14px; background: var(--accent-soft);
+    border: 1px solid #b6d0fb; border-radius: 8px; font-size: 12px; color: var(--text-sub);
+  }
+
+  /* ---------- 浏览器窗口（扫码） ---------- */
+  .browser { max-width: 620px; }
+  .addrbar {
+    display: flex; align-items: center; gap: 8px; padding: 8px 14px;
+    background: var(--surface-alt); border-bottom: 1px solid var(--border);
+    font-family: var(--mono); font-size: 11px; color: var(--text-sub);
+  }
+  .addrbar .scheme { color: var(--success); }
+  .addrbar .url { flex: 1; padding: 4px 10px; background: #fff; border: 1px solid var(--border); border-radius: 999px; }
+
+  .login-body { padding: 24px 28px 28px; text-align: center; }
+  .login-body h2 { font-size: 17px; margin: 0 0 4px; }
+  .login-body .sub { color: var(--text-sub); font-size: 12px; margin: 0 0 18px; }
+  .qr {
+    width: 170px; height: 170px; margin: 0 auto 16px; border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px; background: #fff;
+  }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  .login-state {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 12px;
+    padding: 7px 14px; background: var(--warn-soft); color: var(--warn);
+    border-radius: 6px; margin-bottom: 16px;
+  }
+  .login-state .spin {
+    width: 12px; height: 12px; border: 2px solid currentColor; border-top-color: transparent;
+    border-radius: 50%; animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .steps { text-align: left; font-size: 12px; color: var(--text-sub); padding: 12px 16px; background: var(--surface-alt); border-radius: 8px; }
+  .steps div { margin: 4px 0; }
+  .steps code { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+
+  /* ---------- 设置 ---------- */
+  .form-grid { display: grid; grid-template-columns: 156px 1fr; gap: 12px 16px; align-items: center; }
+  .form-grid > label { font-size: 13px; color: var(--text-sub); }
+  .form-grid .field { display: flex; align-items: center; gap: 8px; }
+  .form-grid .field input[type=text] { width: 100%; }
+  .form-grid .field input[type=number] { width: 84px; }
+  .form-grid .unit { color: var(--text-hint); font-size: 11px; white-space: nowrap; }
+  .form-section {
+    font-size: 12px; font-weight: 600; color: var(--accent); letter-spacing: .03em;
+    margin: 6px 0 0; grid-column: 1 / -1;
+  }
+  .num { font-family: var(--font); font-size: 13px; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: 6px; width: 84px; text-align: left; color: var(--text); }
+  .chk { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; }
+
+  .caption { text-align: center; color: var(--text-hint); font-size: 12px; margin-top: 18px; }
+  .caption code { font-family: var(--mono); font-size: 11px; color: var(--text-sub); }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--text-sub); margin-top: 14px; justify-content: center; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; }
+
+  /* ---------- 状态变体 ---------- */
+  .states-wrap { margin-top: 34px; }
+  .states-wrap h3 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+  .states-wrap .sub { font-size: 12px; color: var(--text-hint); margin: 0 0 14px; }
+  .states { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .state-card {
+    border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px;
+    background: var(--surface);
+  }
+  .state-card .state-title { font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+  .state-card .row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .state-card dl { margin: 0; font-size: 12px; color: var(--text-sub); }
+  .state-card dt { font-weight: 500; color: var(--text); margin-top: 8px; }
+  .state-card dd { margin: 2px 0 0; }
+  .state-card code { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-head">
+    <h1>course bot — GUI 原型图</h1>
+    <p>依据 <code>src/ui/</code> 实际界面绘制 · 单窗口 + 三个独立对话框 · 点击页签切换五个界面</p>
+  </div>
+
+  <div class="note-box">
+    <b>界面结构要点</b>：
+    <ul>
+      <li>主窗口采用<b>左右分栏</b>（章节树 3 : 执行控制 2）+ 底部日志</li>
+      <li><b>登录与换号是两个独立控件</b>：徽标只显示状态，换号走下方「切换账号」</li>
+      <li><b>「选择课程」是独立选课屏</b>，设置与报告为独立对话框</li>
+      <li>扫码由<b>外部浏览器</b>承载（Playwright 打开学习通登录页）</li>
+    </ul>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-t="main">主窗口</button>
+    <button class="tab" data-t="courses">选择课程</button>
+    <button class="tab" data-t="login">扫码登录</button>
+    <button class="tab" data-t="settings">设置窗口</button>
+    <button class="tab" data-t="report">待确认报告</button>
+  </div>
+
+  <!-- ========== 主窗口 ========== -->
+  <div class="screen active" id="main">
+    <div class="stage">
+      <div class="window">
+        <div class="winbar">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="title">course bot</span>
+        </div>
+        <div class="winbody">
+          <div class="toolbar">
+            <div class="login-col">
+              <span class="pill ok">已登录 ✓</span>
+              <span class="pill switch">切换账号</span>
+            </div>
+            <span class="account">当前账号：2021****</span>
+            <span class="spacer"></span>
+            <button>选择课程</button>
+            <button>设置</button>
+            <button>待确认报告</button>
+          </div>
+
+          <div class="main-grid">
+            <div class="panel">
+              <div class="panel-head">课程与章节</div>
+              <div class="panel-body tree">
+                <div class="node course"><span class="chevron">▾</span>计算机网络</div>
+                <div class="node sec done"><span class="ico">✓</span><span>第 1 章 计算机网络概述</span><span class="st">已完成</span></div>
+                <div class="node sec done"><span class="ico">✓</span><span>第 2 章 数据通信基础</span><span class="st">已完成</span></div>
+                <div class="node sec running sel"><span class="ico">▶</span><span>第 3 章 网络协议与体系结构</span><span class="st">运行中</span></div>
+                <div class="node sec pending"><span class="ico">○</span><span>第 4 章 局域网技术</span><span class="st">未开始</span></div>
+                <div class="node sec pending"><span class="ico">○</span><span>第 5 章 广域网与接入技术</span><span class="st">未开始</span></div>
+                <div class="node course" style="margin-top:8px"><span class="chevron">▸</span>数据结构</div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">执行控制</div>
+              <div class="panel-body">
+                <div class="progress-top">7 / 12</div>
+                <div class="progress-track"><div class="progress-fill" style="width:58%"></div></div>
+                <div class="current-task">
+                  <div style="font-size:12px;color:var(--text-sub);margin-bottom:3px">当前任务</div>
+                  <div>章节测验 · 第 3 节习题（8 / 20 题）</div>
+                </div>
+                <div class="stats">已完成 39 / 107 节（36%）</div>
+                <div class="btn-row">
+                  <button class="primary">开始</button>
+                  <button class="danger">停止</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="logbox">
+            <div class="head">运行日志</div>
+            <div class="logbody">
+              <div class="logline info"><span class="t">00:11:02</span>INFO  会话已恢复：登录态有效</div>
+              <div class="logline info"><span class="t">00:11:04</span>INFO  扫描课程 100000001《计算机网络》，发现 12 个任务点</div>
+              <div class="logline ok"><span class="t">00:11:29</span>OK    节 100000003 执行结束，结果 submitted</div>
+              <div class="logline warn"><span class="t">00:11:31</span>WARN  第 3 题两路答案冲突，已跳过并记入待确认报告</div>
+              <div class="logline info"><span class="t">00:11:40</span>INFO  答题进行中：8 / 20</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">图 1 — 主窗口：登录徽标 + 切换账号、章节树 / 执行控制左右分栏、底部实时日志　<code>MainWindow._build_ui()</code></div>
+  </div>
+
+  <!-- ========== 选择课程 ========== -->
+  <div class="screen" id="courses">
+    <div class="stage">
+      <div class="window" style="max-width:780px">
+        <div class="winbar">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="title">选择课程</span>
+        </div>
+        <div class="winbody">
+          <div class="dlg-title">选择要学习的课程</div>
+          <div class="dlg-hint">首次使用会打开浏览器窗口，请在手机学习通扫码登录；已登录则直接扫描。</div>
+          <div class="status-bar idle">准备就绪</div>
+          <div class="searchbox" style="margin-bottom:12px">按课程名或课程 id 过滤</div>
+
+          <table>
+            <thead>
+              <tr><th>课程</th><th style="width:130px">已记录进度</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>计算机网络</td><td>7/12 节</td></tr>
+              <tr><td>数据结构</td><td class="hint">未同步</td></tr>
+              <tr><td>网络编程</td><td>0/23 节</td></tr>
+            </tbody>
+          </table>
+          <div class="count">共 3 门课程</div>
+
+          <div class="dlg-foot">
+            <button>重新扫描</button>
+            <span class="spacer"></span>
+            <button>取消</button>
+            <button class="primary">开始学习</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">图 2 — 选课屏：扫码后列出账号下全部课程，按库内进度标注，双选即进入　<code>CourseDialog._build_ui()</code></div>
+  </div>
+
+  <!-- ========== 扫码登录 ========== -->
+  <div class="screen" id="login">
+    <div class="stage">
+      <div class="window browser">
+        <div class="winbar">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="title">扫码登录 — Chromium</span>
+        </div>
+        <div class="addrbar">
+          <span class="scheme">https://</span>
+          <span class="url">passport2.chaoxing.com/login?fid=&amp;newversion=true</span>
+        </div>
+        <div class="login-body">
+          <h2>扫码登录学习通</h2>
+          <p class="sub">请使用手机学习通 App 扫描下方二维码</p>
+          <div class="qr">
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+              <rect width="100" height="100" fill="#fff"/>
+              <g fill="#1a1a1a">
+                <rect x="8" y="8" width="22" height="22"/><rect x="11" y="11" width="16" height="16" fill="#fff"/><rect x="14" y="14" width="10" height="10"/>
+                <rect x="70" y="8" width="22" height="22"/><rect x="73" y="11" width="16" height="16" fill="#fff"/><rect x="76" y="14" width="10" height="10"/>
+                <rect x="8" y="70" width="22" height="22"/><rect x="11" y="73" width="16" height="16" fill="#fff"/><rect x="14" y="76" width="10" height="10"/>
+                <rect x="36" y="8" width="4" height="4"/><rect x="44" y="8" width="4" height="4"/><rect x="54" y="12" width="4" height="4"/><rect x="62" y="8" width="4" height="4"/>
+                <rect x="36" y="18" width="4" height="4"/><rect x="48" y="20" width="4" height="4"/><rect x="58" y="18" width="6" height="4"/><rect x="40" y="28" width="4" height="4"/>
+                <rect x="8" y="38" width="4" height="4"/><rect x="18" y="36" width="4" height="6"/><rect x="26" y="40" width="6" height="4"/><rect x="36" y="36" width="4" height="4"/>
+                <rect x="44" y="40" width="6" height="4"/><rect x="56" y="36" width="4" height="4"/><rect x="66" y="42" width="4" height="4"/><rect x="74" y="36" width="6" height="4"/>
+                <rect x="86" y="40" width="4" height="4"/><rect x="12" y="50" width="6" height="4"/><rect x="24" y="48" width="4" height="4"/><rect x="34" y="52" width="6" height="4"/>
+                <rect x="46" y="48" width="4" height="4"/><rect x="54" y="54" width="4" height="4"/><rect x="64" y="48" width="6" height="4"/><rect x="78" y="52" width="4" height="4"/>
+                <rect x="88" y="48" width="4" height="4"/><rect x="8" y="62" width="4" height="4"/><rect x="20" y="60" width="4" height="6"/><rect x="32" y="64" width="6" height="4"/>
+                <rect x="44" y="60" width="4" height="4"/><rect x="56" y="66" width="4" height="4"/><rect x="68" y="60" width="4" height="4"/><rect x="80" y="64" width="6" height="4"/>
+                <rect x="36" y="74" width="4" height="4"/><rect x="46" y="78" width="4" height="4"/><rect x="56" y="74" width="6" height="4"/><rect x="66" y="80" width="4" height="4"/>
+                <rect x="76" y="74" width="4" height="4"/><rect x="86" y="82" width="4" height="4"/><rect x="38" y="88" width="4" height="4"/><rect x="50" y="86" width="6" height="4"/>
+                <rect x="62" y="90" width="4" height="4"/><rect x="72" y="86" width="4" height="4"/><rect x="84" y="88" width="6" height="4"/>
+              </g>
+            </svg>
+          </div>
+          <div class="login-state"><span class="spin"></span>等待扫码…</div>
+          <div class="steps">
+            <div>1. 程序用 Playwright 打开浏览器，落在学习通扫码页</div>
+            <div>2. 手机学习通「扫一扫」，扫描页面二维码</div>
+            <div>3. 手机上确认登录</div>
+            <div>4. 主窗口徽标自动变为「已登录 ✓」，换号入口出现在下方</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">图 3 — 扫码登录：实为外部浏览器承载，程序轮询登录状态后关闭窗口　<code>LoginWorker</code></div>
+  </div>
+
+  <!-- ========== 设置窗口 ========== -->
+  <div class="screen" id="settings">
+    <div class="stage">
+      <div class="window">
+        <div class="winbar">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="title">设置</span>
+        </div>
+        <div class="winbody">
+          <div class="form-grid">
+            <div class="form-section">浏览器与任务</div>
+            <label>播放倍速</label>
+            <div class="field">
+              <select style="width:110px"><option>1.0</option><option>1.5</option><option selected>2.0</option></select>
+              <span class="unit">倍（平台上限 2x）</span>
+            </div>
+            <label>任务间隔（秒）</label>
+            <div class="field"><span class="num">3</span></div>
+            <label>答题间隔（秒）</label>
+            <div class="field"><span class="num">5</span></div>
+
+            <div class="form-section">答题查询</div>
+            <label>LLM 主模型</label>
+            <div class="field"><input type="text" value="qwen4-max"><span class="unit">默认主模型</span></div>
+            <label>LLM 备用模型</label>
+            <div class="field"><input type="text" value="kimi-k3.1-pro"><span class="unit">降级时使用，endpoint 与 Key 相同</span></div>
+            <label>降级重试次数</label>
+            <div class="field"><span class="num">3</span><span class="unit">次</span></div>
+            <label>降级重试间隔（秒）</label>
+            <div class="field"><span class="num">2</span></div>
+            <label>LLM max_tokens</label>
+            <div class="field"><span class="num">200</span><span class="unit">简单题建议 ≥ 200</span></div>
+            <label>查询超时（秒）</label>
+            <div class="field"><span class="num">30</span></div>
+            <label>双路并行</label>
+            <div class="field"><span class="chk"><input type="checkbox" checked>同时查询搜题接口与大模型</span></div>
+            <label>匹配宽松度</label>
+            <div class="field">
+              <select style="width:110px"><option>严格</option><option selected>中等</option><option>宽松</option></select>
+            </div>
+            <label>同义词表</label>
+            <div class="field"><input type="text" value="config/synonyms.yaml" readonly style="color:var(--text-hint)"></div>
+
+            <div class="form-section">异常处理</div>
+            <label>最大重试次数</label>
+            <div class="field"><span class="num">3</span><span class="unit">次</span></div>
+            <label>重试间隔（秒）</label>
+            <div class="field"><span class="num">10</span></div>
+          </div>
+          <div class="dlg-foot">
+            <span class="spacer"></span>
+            <button>取消</button>
+            <button class="primary">保存</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">图 4 — 设置窗口：浏览器与任务、答题查询、异常处理三段表单　<code>SettingsDialog._build_ui()</code></div>
+  </div>
+
+  <!-- ========== 待确认报告 ========== -->
+  <div class="screen" id="report">
+    <div class="stage">
+      <div class="window">
+        <div class="winbar">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="title">待确认报告</span>
+        </div>
+        <div class="winbody">
+          <div class="report-head">
+            <span>章节：计算机网络 / 第 3 章 网络协议与体系结构</span>
+            <span style="color:var(--danger)">共 3 题需人工确认</span>
+            <span class="spacer"></span>
+            <button>导出 Markdown</button>
+            <button>导出 CSV</button>
+          </div>
+          <table>
+            <thead>
+              <tr><th style="width:34px">#</th><th>题目</th><th style="width:150px">搜题接口答案</th><th style="width:190px">LLM 答案</th><th style="width:86px">原因</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td>在 OSI 参考模型中，负责端到端可靠传输的是（ ）。</td>
+                <td class="ans">传输层</td>
+                <td class="ans">网络层</td>
+                <td><span class="reason-tag conflict">冲突</span></td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td>下列哪些属于 TCP/IP 模型的层次？（多选）</td>
+                <td class="ans">应用层 # 传输层 # 网络层</td>
+                <td class="ans">应用层 # 传输层 # 网际层 # 网络接口层</td>
+                <td><span class="reason-tag conflict">冲突</span></td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td>简述 CSMA/CD 的工作原理。</td>
+                <td class="ans">（查询失败：接口超时）</td>
+                <td class="ans">先听后发，边发边听，冲突停发，随机重发</td>
+                <td><span class="reason-tag single">单路失败</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="report-note">
+            以上题目已自动跳过，未提交答案。请人工核对后在学习通页面手动作答。
+            同一份内容另存为 Markdown 与 CSV，含课程、章节、使用模型与降级次数。
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">图 5 — 待确认报告：五列（序号 / 题目 / 搜题接口答案 / LLM 答案 / 原因），可导出两种格式　<code>ReportDialog._build_ui()</code></div>
+  </div>
+
+  <div class="legend">
+    <span><i class="swatch" style="background:var(--accent)"></i>主色（进行中 / 操作）</span>
+    <span><i class="swatch" style="background:var(--success)"></i>成功 / 已完成 / 已登录</span>
+    <span><i class="swatch" style="background:var(--warn)"></i>警告 / 等待扫码</span>
+    <span><i class="swatch" style="background:var(--danger)"></i>错误 / 冲突 / 停止</span>
+  </div>
+
+  <div class="states-wrap">
+    <h3>状态变体</h3>
+    <p class="sub">上面五个界面画的是「已登录 + 运行中」这一种态，其余态只在这里列出差异，控件位置不变。</p>
+    <div class="states">
+      <div class="state-card">
+        <div class="state-title">未登录态</div>
+        <div class="row">
+          <span class="pill login">扫码登录</span>
+        </div>
+        <dl>
+          <dt>登录徽标</dt>
+          <dd>黄底可点，文案 <code>扫码登录</code>；点开进浏览器扫码页</dd>
+          <dt>切换账号</dt>
+          <dd>隐藏（没有旧账号可换）</dd>
+          <dt>账号位置</dt>
+          <dd><code>未登录：先扫码，登录后才能选课</code></dd>
+          <dt>选择课程 / 开始</dt>
+          <dd>两个按钮均禁用（不知道账号下有哪些课）</dd>
+        </dl>
+      </div>
+      <div class="state-card">
+        <div class="state-title">待机态（已登录，未开始）</div>
+        <div class="row">
+          <span class="pill ok">已登录 ✓</span>
+          <span class="pill switch">切换账号</span>
+        </div>
+        <dl>
+          <dt>当前任务</dt>
+          <dd><code>当前任务：待机</code></dd>
+          <dt>进度</dt>
+          <dd>进度数字 <code>0 / 0</code>，进度条为空</dd>
+          <dt>统计行</dt>
+          <dd><code>暂无章节：先点「选择课程」同步</code></dd>
+          <dt>开始 / 停止</dt>
+          <dd>开始可用（已有选中节），停止禁用</dd>
+        </dl>
+      </div>
+      <div class="state-card">
+        <div class="state-title">待确认报告：空态</div>
+        <div class="row">
+          <span class="reason-tag conflict">冲突</span>
+          <span class="reason-tag single">单路失败</span>
+          <span class="reason-tag both">双路均失败</span>
+        </div>
+        <dl>
+          <dt>标题行</dt>
+          <dd><code>章节：（无）</code> · <code>共 0 题需人工确认</code></dd>
+          <dt>原因取值</dt>
+          <dd>冲突 / 单路失败 / 双路均失败，与 <code>REASON_LABELS</code> 一致</dd>
+          <dt>导出</dt>
+          <dd>无内容时仍可点，导出空表头</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('.tab').forEach(function(tab){
+    tab.addEventListener('click', function(){
+      document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
+      document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+      tab.classList.add('active');
+      document.getElementById(tab.getAttribute('data-t')).classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>

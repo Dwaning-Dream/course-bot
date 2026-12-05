@@ -1,0 +1,71 @@
+browser:
+  headless: false
+  slow_mo: 100
+  user_data_dir: data/browser
+
+task:
+  video_speed: 2.0
+  video_mute: true
+  task_interval_sec: 3
+  quiz_interval_sec: 5
+  doc_max_stay_sec: 60
+  # 媒体任务开关：视频是实时耗时的绝对大头（20 分钟视频 2x 也要 10 分钟）。
+  # 关掉只影响「做不做」，不影响判定口径——开着时仍只认平台的 .ans-job-finished。
+  auto_video: true
+  auto_document: true
+
+answer:
+  llm_model: qwen4-max
+  llm_fallback_model: kimi-k3.1-pro
+  llm_fallback_retries: 3
+  llm_fallback_backoff_sec: 2
+  llm_max_tokens: 800
+  llm_check_enabled: true
+  llm_check_temperature: 0.8
+  course_context: "Flume"
+  # 课程操作手册注入：按题干命中课程条目拼进 LLM，搜题仍用裸题干
+  course_notes_enabled: true
+  course_notes_file: config/course_notes.yaml
+  course_notes_top_k: 3
+  # 自动知识库：讲义 OCR 产物，按课程 course_<id>.yaml 存放，与手工库合并
+  course_docs_dir: data/knowledge
+  course_docs_enabled: true
+  # 讲义采集机制化：默认答题前自动采集本节讲义，不再逐次确认；
+  # 单节预估费用超过预算才跳过（元）
+  course_docs_auto_collect: true
+  course_docs_budget_cny: 5.0
+  # 免费额度模型池：按顺序使用，额度耗尽自动切下一个，全部耗尽则中断并留断点
+  # qwen-vl-ocr 必须排末位：它默认走文本检测模式，对 PPT 页面图返回版面坐标而非正文
+  ocr_models:
+    - qwen3.8-omni-flash
+    - qwen3.5-ocr
+    - qwen-vl-ocr
+  # 搜题命中阈值：0.7 可区分精确命中(1.0)与相似但不同的题(0.5)
+  search_match_threshold: 0.7
+  llm_arbiter_enabled: true
+  llm_arbiter_temperature: 0.2
+  # 跨模型第三票：两票同源一致时再让备用模型独立投一票。
+  # 关掉可省掉每题一次备用模型调用，但主模型与复核的同一个错误就没人兜底。
+  llm_cross_vote_enabled: true
+  # 作答并发路数：同时查询几道题，1 = 完全串行（改造前行为）。
+  # 单题内部另有 3 路并发，峰值请求数约等于本值 × 3；4 路实测未触发限流。
+  answer_concurrency: 6
+  query_timeout_sec: 30
+  parallel_query: true
+  synonyms_file: config/synonyms.yaml
+  match_mode: medium
+
+retry:
+  max_attempts: 3
+  backoff_sec: 10
+  backoff_mode: fixed
+
+gui:
+  theme: light
+  log_lines: 200
+
+paths:
+  session_file: data/session.json
+  database: data/progress.db
+  report_file: data/pending_report.md
+  selectors_file: config/selectors.json

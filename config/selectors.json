@@ -1,0 +1,75 @@
+{
+  "version": "0.2-researched",
+  "_comment": "基于 2026-12-02 网络调研（调研报告_D1-D4.md）。标注 verified 的项来自开源项目实测记录，仍需用户账号实测复核；空值表示待实测。",
+  "_source": "调研报告_D1-D4.md",
+  "urls": {
+    "home": "https://i.chaoxing.com",
+    "course_list": "http://mooc1-2.chaoxing.com/visit/courses",
+    "course_home_new": "https://mooc2-ans.chaoxing.com/mooc2-ans/mycourse/stu",
+    "student_study": "https://mooc1.chaoxing.com/mycourse/studentstudy",
+    "_note": "student_study 必须带 chapterId/courseId/clazzid/cpi/enc/openc 参数，enc 需从课程主页点击章节生成，禁止手工拼接"
+  },
+  "login": {
+    "page": "https://passport2.chaoxing.com/login?fid=&newversion=true&refer=http://i.chaoxing.com",
+    "uuid_input": "input#uuid",
+    "enc_input": "input#enc",
+    "qr_api": "https://passport2.chaoxing.com/createqr?uuid={uuid}&fid=-1",
+    "status_api": "https://passport2.chaoxing.com/getauthstatus",
+    "qr_container": "",
+    "qr_image": "",
+    "logged_in_marker": ".user-name",
+    "_note": "二维码走接口直接渲染 GUI，不依赖页面 qr_container/qr_image；status_api POST uuid+enc，type=3未扫/4已扫/2过期/6取消/status=true成功",
+    "_verified": "network"
+  },
+  "course": {
+    "item": ".ulDiv > ul > li[style]",
+    "name": ".clearfix > a",
+    "name_attr": "title",
+    "course_id_input": "input[name='courseId']",
+    "class_id_input": "input[name='classId']",
+    "teacher": ".Mconright > p",
+    "chapter_item": "#cur{chapterId}",
+    "chapter_title": "",
+    "chapter_completed": ".icon_Completed",
+    "task_item": ".ans-attach-ct",
+    "task_completed": ".ans-job-finished",
+    "task_type_attr": "src",
+    "catalog_container": "#cells",
+    "_note": "任务类型必须取内层 iframe 的 src（modules/video|pdf|document|work|live），取外层 knowledge/cards 会得到 other； teacher 取第0个p，班级名取第2个p",
+    "_verified": "network"
+  },
+  "video": {
+    "player": "video",
+    "speed_control": ".vjs-playback-rate",
+    "big_play_button": ".vjs-big-play-button",
+    "complete_marker": ".ans-job-finished",
+    "quiz_popup": ".ans-videoquiz, #videoquiz, .videoquiz",
+    "next_chapter": ".nextChapter",
+    "_note": "完成条件=观看时长>=总时长90%；播完等8秒心跳后校验 complete_marker，未绿每8秒重试最多4轮；倍速上限2x；video 元素需 muted=true 且每3秒巡检唤回 play()",
+    "_verified": "network"
+  },
+  "document": {
+    "reader": "iframe[src*='modules/document'], iframe[src*='modules/pdf']",
+    "pdf_cross_domain_frame": "https://pan-yz.chaoxing.com/screen/v2/file",
+    "complete_marker": ".ans-job-finished",
+    "_note": "PDF 实际内容在跨域帧 pan-yz.chaoxing.com/screen/v2/file_*，滚外层的 modules/pdf 无效；需在该帧内逐帧滚动到底，3秒后变绿",
+    "_verified": "network"
+  },
+  "quiz": {
+    "frame": "iframe#frame_content",
+    "question_item": "div.questionLi > div.TiMu",
+    "question_text": ".Zy_TItle .fontLabel",
+    "question_type_label": ".newZy_TItle",
+    "question_number": ".Zy_TItle > i",
+    "option_item": "ul.Zy_ulTop > li[qid]",
+    "option_letter": ".num_option",
+    "option_letter_attr": "data",
+    "selected_marker": ".num_option.check_answer",
+    "answer_input": "input[name^='answer']",
+    "type_input": "input[name^='answertype']",
+    "submit_button": "",
+    "next_question": "",
+    "_note": "题型 answertype: 0单选/1多选/2填空/3判断；答案字母用 .num_option 的文本而非 data 属性（data 是内部题序，错位）；qid 在隐藏域 name 里，TiMu 的 data 是题型不是题号；字体加密 div.font-cxsecret 需解密后再送双路查询，见调研报告 4.6；填空题需走 UEditor 实例",
+    "_verified": "network"
+  }
+}
